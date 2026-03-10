@@ -3,7 +3,7 @@ WellImport — C# / .NET 8
 Модуль импорта данных по скважинам из CSV-файла с валидацией, сводным анализом и графическим интерфейсом.
 
 Структура проекта
-
+```
 WellImport/
 ├── WellImport.sln
 ├── sample_wells.csv                      ← пример входного файла
@@ -36,7 +36,7 @@ WellImport/
 └── WellImport.Tests/                     ← unit-тесты (xUnit)
     ├── CsvImporterTests.cs
     └── WellAnalyzerTests.cs
-
+```
 Запуск
 
 ```bash
