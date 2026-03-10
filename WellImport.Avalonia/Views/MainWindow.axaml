@@ -1,0 +1,337 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:WellImport.Avalonia.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:dg="clr-namespace:Avalonia.Controls;assembly=Avalonia.Controls.DataGrid"
+        mc:Ignorable="d"
+        x:Class="WellImport.Avalonia.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="WellImport — Импорт данных скважин"
+        Width="1200" Height="780"
+        MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#F3F4F6">
+
+    <Window.Styles>
+
+        <!-- Панели -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BoxShadow" Value="0 1 4 0 #18000000"/>
+            <Setter Property="Margin" Value="0 0 0 8"/>
+        </Style>
+
+        <!-- Заголовки секций -->
+        <Style Selector="TextBlock.section-header">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="Margin" Value="0 0 0 6"/>
+        </Style>
+
+        <!-- DataGrid -->
+        <Style Selector="DataGrid">
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="CanUserResizeColumns" Value="True"/>
+            <Setter Property="CanUserSortColumns" Value="True"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="RowBackground" Value="White"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+
+        <Style Selector="DataGridColumnHeader">
+            <Setter Property="Background" Value="#F3F4F6"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Foreground" Value="#4B5563"/>
+            <Setter Property="Padding" Value="8 6"/>
+        </Style>
+
+        <Style Selector="DataGridCell">
+            <Setter Property="Padding" Value="8 4"/>
+        </Style>
+
+        <!-- Выделенная строка -->
+        <Style Selector="DataGridRow:selected /template/ Rectangle#BackgroundRectangle">
+            <Setter Property="Fill" Value="#DBEAFE"/>
+        </Style>
+
+        <!-- Кнопки -->
+        <Style Selector="Button.primary">
+            <Setter Property="Background" Value="#2563EB"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="14 8"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1D4ED8"/>
+        </Style>
+
+        <Style Selector="Button.secondary">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="Foreground" Value="#374151"/>
+            <Setter Property="BorderBrush" Value="#D1D5DB"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="14 8"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#F9FAFB"/>
+        </Style>
+        <Style Selector="Button.secondary:disabled /template/ ContentPresenter">
+            <Setter Property="Opacity" Value="0.4"/>
+        </Style>
+
+        <!-- Статусная строка -->
+        <Style Selector="Border.statusbar">
+            <Setter Property="Background" Value="#1E3A5F"/>
+            <Setter Property="Padding" Value="14 7"/>
+        </Style>
+        <Style Selector="Border.statusbar TextBlock">
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+
+        <!-- Бейдж с кол-вом ошибок -->
+        <Style Selector="Border.error-badge">
+            <Setter Property="Background" Value="#FEE2E2"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="6 2"/>
+        </Style>
+        <Style Selector="Border.error-badge TextBlock">
+            <Setter Property="Foreground" Value="#DC2626"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Хедер -->
+        <Border Grid.Row="0" Background="#1E3A5F" Padding="16 12">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Orientation="Vertical" VerticalAlignment="Center">
+                    <TextBlock Text="WellImport"
+                               FontSize="18" FontWeight="Bold"
+                               Foreground="White"/>
+                    <TextBlock Text="Импорт и анализ данных скважин"
+                               FontSize="11" Foreground="#94A3B8"
+                               Margin="0 2 0 0"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <Button Classes="secondary"
+                            Content="📂  Открыть CSV"
+                            Command="{Binding OpenFileCommand}"
+                            IsEnabled="{Binding !IsLoading}"/>
+                    <Button Classes="secondary"
+                            Content="💾  Экспорт JSON"
+                            Command="{Binding ExportJsonCommand}"
+                            IsEnabled="{Binding HasWells}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Боди -->
+        <Grid Grid.Row="1" Margin="12 10 12 4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" MinHeight="180"/>
+                <RowDefinition Height="5"/>
+                <RowDefinition Height="0.55*" MinHeight="130"/>
+                <RowDefinition Height="5"/>
+                <RowDefinition Height="0.45*" MinHeight="100"/>
+            </Grid.RowDefinitions>
+
+            <!-- Грид скважин -->
+            <Border Grid.Row="0" Classes="card" Padding="12">
+                <Grid RowDefinitions="Auto,*">
+
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0 0 0 6">
+                        <TextBlock Classes="section-header"
+                                   VerticalAlignment="Center">
+                            <Run Text="🛢  Скважины"/>
+                            <Run Text=" "/>
+                            <Run Text="(" Foreground="#9CA3AF"/>
+                            <Run Text="{Binding Wells.Count}" Foreground="#2563EB" FontWeight="Bold"/>
+                            <Run Text=")" Foreground="#9CA3AF"/>
+                        </TextBlock>
+                        <TextBlock Grid.Column="1"
+                                   Text="Выберите скважину для просмотра интервалов"
+                                   FontSize="11" Foreground="#9CA3AF"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Состояние «пусто» -->
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding !HasWells}"
+                            Background="#F9FAFB"
+                            CornerRadius="6"
+                            BorderBrush="#E5E7EB"
+                            BorderThickness="1">
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" Spacing="8">
+                            <TextBlock Text="📂" FontSize="32"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="Нет данных. Откройте CSV-файл."
+                                       FontSize="13" Foreground="#6B7280"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <dg:DataGrid Grid.Row="1"
+                              IsVisible="{Binding HasWells}"
+                              ItemsSource="{Binding Wells}"
+                              SelectedItem="{Binding SelectedWell}"
+                              SelectionMode="Single"
+                              AutoGenerateColumns="False">
+                        <dg:DataGrid.Columns>
+                            <dg:DataGridTextColumn Header="Скважина"     Binding="{Binding WellId}"              Width="100"/>
+                            <dg:DataGridTextColumn Header="X"            Binding="{Binding X, StringFormat=F2}"  Width="80"/>
+                            <dg:DataGridTextColumn Header="Y"            Binding="{Binding Y, StringFormat=F2}"  Width="80"/>
+                            <dg:DataGridTextColumn Header="Глубина, м"   Binding="{Binding TotalDepth, StringFormat=F2}" Width="110"/>
+                            <dg:DataGridTextColumn Header="Интервалов"   Binding="{Binding IntervalCount}"       Width="90"/>
+                            <dg:DataGridTextColumn Header="Ср. пористость" Binding="{Binding WeightedAvgPorosity}" Width="130"/>
+                            <dg:DataGridTextColumn Header="Осн. порода"  Binding="{Binding DominantRock}"        Width="*"/>
+                        </dg:DataGrid.Columns>
+                    </dg:DataGrid>
+                </Grid>
+            </Border>
+
+            <!-- GridSplitter между скважинами и интервалами -->
+            <GridSplitter Grid.Row="1"
+                          HorizontalAlignment="Stretch"
+                          Background="#E5E7EB"
+                          Height="5"/>
+
+            <!-- Грид интервалов -->
+            <Border Grid.Row="2" Classes="card" Padding="12">
+                <Grid RowDefinitions="Auto,*">
+
+                    <TextBlock Grid.Row="0" Classes="section-header"
+                               Margin="0 0 0 6">
+                        <Run Text="📏  "/>
+                        <Run Text="{Binding SelectedWellId}"/>
+                    </TextBlock>
+
+                    <!-- Подсказка «выберите скважину» -->
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding SelectedWell, Converter={x:Static ObjectConverters.IsNull}}"
+                            Background="#F9FAFB"
+                            CornerRadius="6"
+                            BorderBrush="#E5E7EB"
+                            BorderThickness="1">
+                        <TextBlock Text="Выберите скважину в таблице выше"
+                                   FontSize="13" Foreground="#9CA3AF"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+
+                    <dg:DataGrid Grid.Row="1"
+                              IsVisible="{Binding SelectedWell, Converter={x:Static ObjectConverters.IsNotNull}}"
+                              ItemsSource="{Binding SelectedIntervals}"
+                              AutoGenerateColumns="False">
+                        <dg:DataGrid.Columns>
+                            <dg:DataGridTextColumn Header="Кровля, м" Binding="{Binding DepthFrom, StringFormat=F2}" Width="110"/>
+                            <dg:DataGridTextColumn Header="Подошва, м" Binding="{Binding DepthTo, StringFormat=F2}" Width="110"/>
+                            <dg:DataGridTextColumn Header="Мощность, м" Binding="{Binding Thickness, StringFormat=F2}" Width="110"/>
+                            <dg:DataGridTextColumn Header="Порода" Binding="{Binding Rock}" Width="*"/>
+                            <dg:DataGridTextColumn Header="Пористость" Binding="{Binding Porosity}" Width="110"/>
+                        </dg:DataGrid.Columns>
+                    </dg:DataGrid>
+                </Grid>
+            </Border>
+
+            <!-- GridSplitter между интервалами и ошибкам -->
+            <GridSplitter Grid.Row="3"
+                          HorizontalAlignment="Stretch"
+                          Background="#E5E7EB"
+                          Height="5"/>
+
+            <!-- Панель ошибок -->
+            <Border Grid.Row="4" Classes="card" Padding="12">
+                <Grid RowDefinitions="Auto,*">
+
+                    <Grid Grid.Row="0" ColumnDefinitions="Auto,Auto,*" Margin="0 0 0 6">
+                        <TextBlock Classes="section-header"
+                                   Text="⚠️  Ошибки валидации"
+                                   VerticalAlignment="Center"/>
+                        <Border Grid.Column="1" Classes="error-badge"
+                                Margin="8 0 0 0"
+                                IsVisible="{Binding HasErrors}"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Errors.Count}"/>
+                        </Border>
+                        <TextBlock Grid.Column="2"
+                                   Text="Ошибок нет"
+                                   FontSize="12" Foreground="#16A34A"
+                                   IsVisible="{Binding !HasErrors}"
+                                   Margin="8 0 0 0"
+                                   VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <dg:DataGrid Grid.Row="1"
+                              IsVisible="{Binding HasErrors}"
+                              ItemsSource="{Binding Errors}"
+                              AutoGenerateColumns="False">
+                        <dg:DataGrid.Columns>
+                            <dg:DataGridTextColumn Header="Строка" Binding="{Binding LineNumber}" Width="70"/>
+                            <dg:DataGridTextColumn Header="Скважина" Binding="{Binding WellId}" Width="100"/>
+                            <dg:DataGridTextColumn Header="Описание" Binding="{Binding Description}" Width="*"/>
+                        </dg:DataGrid.Columns>
+                    </dg:DataGrid>
+
+                    <!-- Пустое состояние ошибок -->
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding !HasErrors}"
+                            Background="#F0FDF4"
+                            CornerRadius="6"
+                            BorderBrush="#BBF7D0"
+                            BorderThickness="1">
+                        <TextBlock Text="Все данные прошли проверку"
+                                   FontSize="13" Foreground="#16A34A"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Панель статуса -->
+        <Border Grid.Row="2" Classes="statusbar">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+
+                <!-- Индикатор загрузки -->
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal" Spacing="8"
+                            IsVisible="{Binding IsLoading}">
+                    <ProgressBar IsIndeterminate="True"
+                                 Width="120" Height="4"
+                                 VerticalAlignment="Center"/>
+                    <TextBlock Text="Загрузка…" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <!-- Статус -->
+                <TextBlock Grid.Column="1"
+                           Text="{Binding StatusText}"
+                           VerticalAlignment="Center"/>
+
+                <!-- Путь к файлу -->
+                <TextBlock Grid.Column="2"
+                           Text="{Binding FilePath}"
+                           Foreground="#64748B"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           MaxWidth="400"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
